@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Monopoly Bank Pro</title>
+  <style>
+    :root {
+      --primary: #003366;
+      --secondary: #f5f7fa;
+      --accent: #007acc;
+      --danger: #d32f2f;
+      --success: #2e7d32;
+      --gray: #cfd8dc;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--secondary);
+      color: #111;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: auto;
+      padding: 40px 20px;
+    }
+
+    header {
+      background-color: var(--primary);
+      color: white;
+      padding: 20px;
+      text-align: center;
+      font-size: 2em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 20px;
+      margin-top: 30px;
+    }
+
+    .card {
+      background-color: white;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    input[type="text"], input[type="number"], select {
+      margin-bottom: 10px;
+      padding: 10px;
+      width: 100%;
+      border: 1px solid var(--gray);
+      border-radius: 5px;
+    }
+
+    button {
+      padding: 10px 15px;
+      background-color: var(--accent);
+      border: none;
+      color: white;
+      font-weight: bold;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .player-list li {
+      padding: 10px;
+      background-color: #f1f1f1;
+      margin-bottom: 5px;
+      border-left: 5px solid var(--primary);
+      cursor: pointer;
+    }
+
+    .street-list .street {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--gray);
+      padding: 10px 0;
+    }
+
+    .controls {
+      margin-top: 10px;
+    }
+
+    .bank-display {
+      font-size: 1.2em;
+      font-weight: bold;
+      text-align: right;
+      margin-bottom: 20px;
+    }
+
+    /* Aktualisierter Jackpot-Stil */
+    .jackpot-card {
+      background: linear-gradient(135deg, #007acc, #005fa3);
+      color: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    .jackpot-amount {
+      font-size: 2.2em;
+      font-weight: bold;
+      margin-bottom: 15px;
+      color: #fffacd;
+      text-shadow: 1px 1px #003366;
+    }
+
+    .jackpot-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .jackpot-actions input[type="number"] {
+      width: 150px;
+    }
+
+    .buy-house-btn {
+      background-color: var(--success);
+    }
+
+    #tradeArea {
+      margin-top: 20px;
+      padding: 15px;
+      border: 1px solid var(--gray);
+      border-radius: 10px;
+      background-color: #f9f9f9;
+    }
+  </style>
+</head>
+<body>
+  <header>MONOPOLY BANK PRO</header>
+
+  <div class="container">
+    <div id="setup" class="card">
+      <h2>Spieler erstellen</h2>
+      <label>Anzahl Spieler:</label>
+      <input type="number" id="playerCount" min="2" max="6" value="4">
+      <div id="playerInputs"></div>
+      <button onclick="startGame()">Spiel starten</button>
+    </div>
+
+    <div id="dashboard" style="display: none;">
+      <div class="jackpot-card">
+        <h3>🎰 Jackpot</h3>
+        <p class="jackpot-amount"><strong id="jackpot">0</strong> €</p>
+        <div class="jackpot-actions">
+          <button onclick="winJackpot()">💸 Jackpot gewonnen</button>
+          <input type="number" id="customJackpotAmount" placeholder="Betrag einzahlen">
+          <button onclick="addCustomJackpot()">➕ Einzahlen</button>
+        </div>
+      </div>
+	  <div class="card" style="margin-top: 15px;">
+  <h3>Geld hinzufügen</h3>
+  <p><strong id="currentPlayerName"></strong></p>
+  <input type="number" id="addMoneyAmount" placeholder="Betrag in €">
+  <button onclick="addMoneyToCurrentPlayer()">➕ Hinzufügen</button>
+</div>
+
+
+      <div class="grid">
+        <div class="card">
+          <h3>Spieler</h3>
+          <ul id="playerList" class="player-list"></ul>
+          <h4>Eigene Straßen</h4>
+          <ul id="myStreets"></ul>
+        </div>
+
+        <div class="card">
+          <h3>Verfügbare Straßen</h3>
+          <div id="streetList" class="street-list"></div>
+
+          <div class="controls">
+            <button onclick="nextPlayer()">Nächster Spieler</button>
+            <button onclick="initiateTrade()">Straßentausch</button>
+            <button class="buy-house-btn" onclick="buyHouse()">Haus kaufen</button>
+          </div>
+
+          <div id="tradeArea" style="display: none;">
+            <h4>Handel</h4>
+            <label>Meine Straße:</label>
+            <select id="ownStreetSelect"></select>
+
+            <label>Mitspieler wählen:</label>
+            <select id="targetPlayerSelect"></select>
+
+            <label>Verkaufspreis (€):</label>
+            <input type="number" id="tradeAmount" />
+
+            <button onclick="proposeTrade()">Handel abschließen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let players = [];
+    let currentPlayer = 0;
+    let jackpot = 0;
+
+  
+	const streets = [
+	  { type: 'street', name: 'Thundorfer Straße', price: 120, houses: 0 },
+	  { type: 'street', name: 'Fischmarkt', price: 120, houses: 0 },
+	  { type: 'street', name: 'Keplerstraße', price: 160, houses: 0 },
+	  { type: 'station', name: 'Hauptbahnhof', price: 200 },
+	  { type: 'street', name: 'Südhanghof', price: 200, houses: 0 },
+	  { type: 'tax', name: 'Einkommenssteuer', amount: 200 },
+	  { type: 'street', name: 'Steinerne Brücke', price: 240, houses: 0 },
+	  { type: 'street', name: 'Stadtamhof', price: 280, houses: 0 },
+	  { type: 'utility', name: 'Wasserwerk', price: 150 },
+	  { type: 'station', name: 'Regensburg-Prüfening', price: 200 },
+	  { type: 'street', name: 'Zuckerfabrik', price: 300, houses: 0 },
+	  { type: 'street', name: 'Ostentor', price: 300, houses: 0 },
+	  { type: 'street', name: 'Universität Regensburg', price: 320, houses: 0 },
+	  { type: 'street', name: 'Gewerbepark Regensburg', price: 350, houses: 0 },
+	  { type: 'street', name: 'Königstraße', price: 400, houses: 0 },
+	  { type: 'station', name: 'Regensburg-Burgweinting', price: 200 },
+	  { type: 'street', name: 'Schäffnerstraße', price: 400, houses: 0 },
+	  { type: 'utility', name: 'Stadtwerke Regensburg', price: 150 },
+	  { type: 'street', name: 'Ludwigstraße', price: 400, houses: 0 },
+	  { type: 'street', name: 'Neupfarrplatz', price: 100, houses: 0 },
+	  { type: 'street', name: 'Kohlenmarkt', price: 100, houses: 0 },
+	  { type: 'station', name: 'Regensburg-Ost', price: 200 },
+	  { type: 'street', name: 'Haidplatz', price: 120, houses: 0 },
+	  { type: 'street', name: 'Watmarkt', price: 150, houses: 0 },
+	  { type: 'street', name: 'Gesandtenstraße', price: 180, houses: 0 },
+	  { type: 'street', name: 'Kramgasse', price: 180, houses: 0 },
+	  { type: 'street', name: 'Niedermünstergasse', price: 220, houses: 0 },
+	  { type: 'utility', name: 'Elektrizitätswerk', price: 150 },
+	  { type: 'station', name: 'Bahnhof Regensburg-Walhallastraße', price: 200 },
+	  { type: 'street', name: 'Tändlergasse', price: 280, houses: 0 }
+	];
+
+
+
+    const playerInputsDiv = document.getElementById('playerInputs');
+    document.getElementById('playerCount').addEventListener('input', renderPlayerInputs);
+    renderPlayerInputs();
+
+    function renderPlayerInputs() {
+      const count = parseInt(document.getElementById('playerCount').value);
+      playerInputsDiv.innerHTML = '';
+      for (let i = 0; i < count; i++) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = `Spieler ${i + 1} Name`;
+        input.id = `player${i}`;
+        playerInputsDiv.appendChild(input);
+      }
+    }
+
+    function startGame() {
+      players = [];
+      const count = parseInt(document.getElementById('playerCount').value);
+      for (let i = 0; i < count; i++) {
+        const name = document.getElementById(`player${i}`).value.trim();
+        if (name) {
+          players.push({ name, money: 1500, streets: [], mortgaged: [] });
+        }
+      }
+
+      if (players.length < 2) return alert('Mindestens zwei Spieler benötigt.');
+
+      document.getElementById('setup').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      updateDisplay();
+    }
+
+	 function addMoneyToCurrentPlayer() {
+	  const amount = parseInt(document.getElementById('addMoneyAmount').value);
+	  if (!isNaN(amount) && amount > 0) {
+		players[currentPlayer].money += amount;
+		updateDisplay();
+	  } else {
+		alert("Bitte gib einen gültigen Betrag ein.");
+	  }
+	}
+
+	function updateDisplay() {
+	  const list = document.getElementById('playerList');
+	  list.innerHTML = '';
+	  players.forEach((p, i) => {
+		const li = document.createElement('li');
+		li.innerHTML = `${p.name} - <strong>${p.money}€</strong>`;
+		li.onclick = () => payToPlayer(i);
+		if (i === currentPlayer) li.style.backgroundColor = '#d0e4f5';
+		list.appendChild(li);
+	  });
+	  document.getElementById('currentPlayerName').innerText = `Aktueller Spieler: ${players[currentPlayer].name}`;
+
+	  const myStreets = document.getElementById('myStreets');
+	  myStreets.innerHTML = '';
+	  players[currentPlayer].streets.forEach(s => {
+		const li = document.createElement('li');
+		li.textContent = s;
+		myStreets.appendChild(li);
+	  });
+
+	  const streetList = document.getElementById('streetList');
+	  streetList.innerHTML = '';
+	  streets.forEach(street => {
+		const div = document.createElement('div');
+		div.className = 'street';
+		div.innerHTML = `<span>${street.name} - ${street.price}€</span>
+		  <button onclick="buyStreet('${street.name}', ${street.price})">Kaufen</button>`;
+		streetList.appendChild(div);
+	  });
+
+	  document.getElementById('jackpot').innerText = jackpot;
+	}
+
+    function buyStreet(name, price) {
+      const player = players[currentPlayer];
+      if (player.money >= price) {
+        player.money -= price;
+        player.streets.push(name);
+        const index = streets.findIndex(s => s.name === name);
+        streets.splice(index, 1);
+        updateDisplay();
+      } else {
+        alert('Nicht genug Geld!');
+      }
+    }
+
+    function buyHouse() {
+      const player = players[currentPlayer];
+      const streetName = prompt("Auf welcher Straße möchtest du ein Haus kaufen?");
+      if (!player.streets.includes(streetName)) {
+        return alert('Du besitzt diese Straße nicht.');
+      }
+      if (player.money < 200) {
+        return alert('Nicht genug Geld!');
+      }
+      player.money -= 200;
+      alert(`Haus auf ${streetName} gekauft!`);
+      updateDisplay();
+    }
+
+    function payToPlayer(index) {
+      const amount = parseInt(prompt(`Wie viel € soll ${players[index].name} erhalten?`));
+      if (!isNaN(amount) && amount > 0 && players[currentPlayer].money >= amount) {
+        players[currentPlayer].money -= amount;
+        players[index].money += amount;
+        updateDisplay();
+      } else {
+        alert("Ungültiger Betrag oder nicht genug Geld.");
+      }
+    }
+
+    function addCustomJackpot() {
+      const amount = parseInt(document.getElementById('customJackpotAmount').value);
+      if (!isNaN(amount) && amount > 0 && players[currentPlayer].money >= amount) {
+        players[currentPlayer].money -= amount;
+        jackpot += amount;
+        updateDisplay();
+      }
+    }
+
+    function winJackpot() {
+      players[currentPlayer].money += jackpot;
+      jackpot = 0;
+      updateDisplay();
+    }
+
+    function initiateTrade() {
+      const ownSelect = document.getElementById('ownStreetSelect');
+      const targetSelect = document.getElementById('targetPlayerSelect');
+      ownSelect.innerHTML = '';
+      targetSelect.innerHTML = '';
+      players[currentPlayer].streets.forEach(street => {
+        const option = document.createElement('option');
+        option.value = street;
+        option.text = street;
+        ownSelect.appendChild(option);
+      });
+      players.forEach((p, i) => {
+        if (i !== currentPlayer) {
+          const option = document.createElement('option');
+          option.value = i;
+          option.text = p.name;
+          targetSelect.appendChild(option);
+        }
+      });
+      document.getElementById('tradeArea').style.display = 'block';
+    }
+
+    function proposeTrade() {
+      const streetName = document.getElementById('ownStreetSelect').value;
+      const targetIndex = parseInt(document.getElementById('targetPlayerSelect').value);
+      const amount = parseInt(document.getElementById('tradeAmount').value);
+
+      if (!streetName || isNaN(targetIndex) || isNaN(amount) || amount < 0) {
+        return alert("Alle Felder müssen korrekt ausgefüllt sein.");
+      }
+
+      if (!players[currentPlayer].streets.includes(streetName)) {
+        return alert("Du besitzt diese Straße nicht.");
+      }
+
+      players[currentPlayer].streets = players[currentPlayer].streets.filter(s => s !== streetName);
+      players[targetIndex].streets.push(streetName);
+      players[targetIndex].money -= amount;
+      players[currentPlayer].money += amount;
+
+      alert(`Straße "${streetName}" verkauft an ${players[targetIndex].name} für ${amount}€!`);
+      document.getElementById('tradeArea').style.display = 'none';
+      updateDisplay();
+    }
+
+    function nextPlayer() {
+      currentPlayer = (currentPlayer + 1) % players.length;
+      document.getElementById('tradeArea').style.display = 'none';
+      updateDisplay();
+    }
+  </script>
+</body>
+</html>
